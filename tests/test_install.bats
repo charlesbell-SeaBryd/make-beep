@@ -76,3 +76,60 @@ teardown() { teardown_mock_env; }
     [ "$status" -eq 0 ]
     [ -x "$HOME/.local/bin/claude-beep" ]
 }
+
+# ── patch_settings ────────────────────────────────────────────────────────────
+
+@test "patch_settings: creates settings.json when file absent" {
+    rm -f "$HOME/.claude/settings.json"
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; patch_settings'
+    [ "$status" -eq 0 ]
+    [ -f "$HOME/.claude/settings.json" ]
+}
+
+@test "patch_settings: adds Stop hook" {
+    bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; patch_settings'
+    python3 -c "
+import json, sys
+d = json.load(open('$HOME/.claude/settings.json'))
+assert 'Stop' in d.get('hooks', {}), 'Stop hook missing'
+cmds = [h.get('command') for g in d['hooks']['Stop'] for h in g.get('hooks', [])]
+assert 'claude-beep' in cmds, 'claude-beep not in Stop hooks'
+"
+}
+
+@test "patch_settings: adds Notification hook" {
+    bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; patch_settings'
+    python3 -c "
+import json, sys
+d = json.load(open('$HOME/.claude/settings.json'))
+assert 'Notification' in d.get('hooks', {}), 'Notification hook missing'
+cmds = [h.get('command') for g in d['hooks']['Notification'] for h in g.get('hooks', [])]
+assert 'claude-beep' in cmds, 'claude-beep not in Notification hooks'
+"
+}
+
+@test "patch_settings: preserves existing unrelated config" {
+    echo '{"theme":"dark","hooks":{"PreToolUse":[{"hooks":[{"type":"command","command":"echo"}]}]}}' \
+        > "$HOME/.claude/settings.json"
+    bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; patch_settings'
+    python3 -c "
+import json
+d = json.load(open('$HOME/.claude/settings.json'))
+assert d.get('theme') == 'dark', 'theme was clobbered'
+assert 'PreToolUse' in d['hooks'], 'PreToolUse hook was removed'
+assert 'Stop' in d['hooks'], 'Stop hook missing'
+"
+}
+
+@test "patch_settings: is idempotent (no duplicate hooks)" {
+    bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; patch_settings'
+    bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; patch_settings'
+    python3 -c "
+import json
+d = json.load(open('$HOME/.claude/settings.json'))
+stop_cmds = [h.get('command') for g in d['hooks']['Stop'] for h in g.get('hooks', [])]
+assert stop_cmds.count('claude-beep') == 1, f'Duplicate Stop hooks: {stop_cmds}'
+notif_cmds = [h.get('command') for g in d['hooks']['Notification'] for h in g.get('hooks', [])]
+assert notif_cmds.count('claude-beep') == 1, f'Duplicate Notification hooks: {notif_cmds}'
+"
+}

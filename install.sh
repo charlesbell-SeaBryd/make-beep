@@ -38,6 +38,42 @@ WRAPPER_EOF
     echo "  ✓ Installed claude-beep to $HOME/.local/bin/claude-beep"
 }
 
+patch_settings() {
+    local settings="$HOME/.claude/settings.json"
+    mkdir -p "$HOME/.claude"
+    python3 - "$settings" << 'PYEOF'
+import json, os, sys
+
+path = sys.argv[1]
+to_add = {
+    "Stop":         [{"hooks": [{"type": "command", "command": "claude-beep"}]}],
+    "Notification": [{"hooks": [{"type": "command", "command": "claude-beep"}]}],
+}
+
+settings = {}
+if os.path.exists(path):
+    with open(path) as f:
+        settings = json.load(f)
+
+hooks = settings.setdefault("hooks", {})
+for event, entries in to_add.items():
+    if event not in hooks:
+        hooks[event] = entries
+    else:
+        already = any(
+            h.get("command") == "claude-beep"
+            for group in hooks[event]
+            for h in group.get("hooks", [])
+        )
+        if not already:
+            hooks[event].extend(entries)
+
+with open(path, "w") as f:
+    json.dump(settings, f, indent=2)
+PYEOF
+    echo "  ✓ Hooks merged into $HOME/.claude/settings.json"
+}
+
 if [[ "$_SOURCED" -eq 0 ]]; then
     if [[ "${1:-}" == "--uninstall" ]]; then
         do_uninstall
