@@ -18,7 +18,8 @@ setup_mock_env() {
 }
 
 teardown_mock_env() {
-    rm -rf "$HOME" "$MOCK_BIN"
+    [[ -n "${HOME:-}" && "$HOME" == /tmp/* ]] && rm -rf "$HOME"
+    [[ -n "${MOCK_BIN:-}" && "$MOCK_BIN" == /tmp/* ]] && rm -rf "$MOCK_BIN"
     export HOME="$REAL_HOME"
 }
 
