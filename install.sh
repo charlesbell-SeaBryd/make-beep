@@ -94,6 +94,50 @@ do_install() {
     echo "Done! Claude Code will beep when it needs your attention."
 }
 
+unpatch_settings() {
+    local settings="$HOME/.claude/settings.json"
+    [[ -f "$settings" ]] || return 0
+    python3 - "$settings" << 'PYEOF'
+import json, os, sys
+
+path = sys.argv[1]
+with open(path) as f:
+    settings = json.load(f)
+
+hooks = settings.get("hooks", {})
+for event in ["Stop", "Notification"]:
+    if event not in hooks:
+        continue
+    hooks[event] = [
+        group for group in hooks[event]
+        if not any(h.get("command") == "claude-beep" for h in group.get("hooks", []))
+    ]
+    if not hooks[event]:
+        del hooks[event]
+
+if not hooks:
+    settings.pop("hooks", None)
+
+with open(path, "w") as f:
+    json.dump(settings, f, indent=2)
+PYEOF
+    echo "  ✓ Hooks removed from $HOME/.claude/settings.json"
+}
+
+do_uninstall() {
+    echo "Uninstalling make-beep..."
+    local wrapper="$HOME/.local/bin/claude-beep"
+    if [[ -f "$wrapper" ]]; then
+        rm "$wrapper"
+        echo "  ✓ Removed $wrapper"
+    else
+        echo "  - claude-beep not found at $wrapper, skipping"
+    fi
+    unpatch_settings
+    echo ""
+    echo "Done! Beep hooks removed from Claude Code."
+}
+
 if [[ "$_SOURCED" -eq 0 ]]; then
     if [[ "${1:-}" == "--uninstall" ]]; then
         do_uninstall

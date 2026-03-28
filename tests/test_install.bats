@@ -159,3 +159,54 @@ assert notif_cmds.count('claude-beep') == 1, f'Duplicate Notification hooks: {no
     [ "$status" -eq 0 ]
     [[ "$output" == *"Done!"* ]]
 }
+
+# ── do_uninstall ──────────────────────────────────────────────────────────────
+
+@test "do_uninstall: removes claude-beep wrapper" {
+    cp "${BATS_TEST_DIRNAME}/../claude-beep" "$HOME/.local/bin/claude-beep"
+    chmod +x "$HOME/.local/bin/claude-beep"
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; do_uninstall'
+    [ "$status" -eq 0 ]
+    [ ! -f "$HOME/.local/bin/claude-beep" ]
+}
+
+@test "do_uninstall: removes Stop and Notification hooks from settings.json" {
+    echo '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"claude-beep"}]}],"Notification":[{"hooks":[{"type":"command","command":"claude-beep"}]}]}}' \
+        > "$HOME/.claude/settings.json"
+    bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; do_uninstall'
+    python3 -c "
+import json
+d = json.load(open('$HOME/.claude/settings.json'))
+assert 'Stop' not in d.get('hooks', {}), 'Stop hook still present'
+assert 'Notification' not in d.get('hooks', {}), 'Notification hook still present'
+"
+}
+
+@test "do_uninstall: preserves other hooks when removing ours" {
+    echo '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"claude-beep"}]}],"PreToolUse":[{"hooks":[{"type":"command","command":"echo"}]}]}}' \
+        > "$HOME/.claude/settings.json"
+    bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; do_uninstall'
+    python3 -c "
+import json
+d = json.load(open('$HOME/.claude/settings.json'))
+assert 'PreToolUse' in d['hooks'], 'PreToolUse hook was removed'
+assert 'Stop' not in d.get('hooks', {}), 'Stop hook still present'
+"
+}
+
+@test "do_uninstall: is safe when wrapper file does not exist" {
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; do_uninstall'
+    [ "$status" -eq 0 ]
+}
+
+@test "do_uninstall: is safe when settings.json does not exist" {
+    rm -f "$HOME/.claude/settings.json"
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; do_uninstall'
+    [ "$status" -eq 0 ]
+}
+
+@test "--uninstall flag triggers do_uninstall" {
+    run bash "${BATS_TEST_DIRNAME}/../install.sh" --uninstall
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Done!"* ]]
+}
