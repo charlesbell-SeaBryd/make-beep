@@ -29,10 +29,14 @@ install_wrapper() {
     mkdir -p "$HOME/.local/bin"
     cat > "$HOME/.local/bin/claude-beep" << 'WRAPPER_EOF'
 #!/usr/bin/env bash
+exec 2>/dev/null
 if command -v beep &>/dev/null; then
-    beep 2>/dev/null && exit 0
+    beep && exit 0
 fi
-printf '\a' >/dev/tty 2>/dev/null || true
+if [[ -w /dev/tty ]]; then
+    printf '\a' >/dev/tty
+fi
+exit 0
 WRAPPER_EOF
     chmod +x "$HOME/.local/bin/claude-beep"
     echo "  ✓ Installed claude-beep to $HOME/.local/bin/claude-beep"
