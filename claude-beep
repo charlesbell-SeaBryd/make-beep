@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
+exec 2>/dev/null
 if command -v beep &>/dev/null; then
-    beep 2>/dev/null
+    beep && exit 0
+fi
+if [[ -w /dev/tty ]]; then
+    printf '\a' >/dev/tty
 fi
 exit 0
