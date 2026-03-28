@@ -51,3 +51,28 @@ teardown() { teardown_mock_env; }
     [ "$status" -eq 0 ]
     [[ "$output" == *"apt-get ran"* ]]
 }
+
+# ── install_wrapper ───────────────────────────────────────────────────────────
+
+@test "install_wrapper: writes claude-beep to ~/.local/bin/" {
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; install_wrapper'
+    [ "$status" -eq 0 ]
+    [ -f "$HOME/.local/bin/claude-beep" ]
+}
+
+@test "install_wrapper: written file is executable" {
+    bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; install_wrapper'
+    [ -x "$HOME/.local/bin/claude-beep" ]
+}
+
+@test "install_wrapper: written file contains beep fallback logic" {
+    bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; install_wrapper'
+    grep -q "printf" "$HOME/.local/bin/claude-beep"
+}
+
+@test "install_wrapper: is idempotent (safe to run twice)" {
+    bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; install_wrapper'
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; install_wrapper'
+    [ "$status" -eq 0 ]
+    [ -x "$HOME/.local/bin/claude-beep" ]
+}

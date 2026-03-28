@@ -25,6 +25,19 @@ install_beep_pkg() {
     echo "  ✓ beep installed"
 }
 
+install_wrapper() {
+    mkdir -p "$HOME/.local/bin"
+    cat > "$HOME/.local/bin/claude-beep" << 'WRAPPER_EOF'
+#!/usr/bin/env bash
+if command -v beep &>/dev/null; then
+    beep 2>/dev/null && exit 0
+fi
+printf '\a' >/dev/tty 2>/dev/null || true
+WRAPPER_EOF
+    chmod +x "$HOME/.local/bin/claude-beep"
+    echo "  ✓ Installed claude-beep to $HOME/.local/bin/claude-beep"
+}
+
 if [[ "$_SOURCED" -eq 0 ]]; then
     if [[ "${1:-}" == "--uninstall" ]]; then
         do_uninstall
