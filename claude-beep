@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+if command -v beep &>/dev/null; then
+    beep 2>/dev/null
+fi
+exit 0
