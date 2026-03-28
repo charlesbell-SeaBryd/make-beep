@@ -27,3 +27,27 @@ teardown() { teardown_mock_env; }
     [ "$status" -eq 1 ]
     [[ "$output" == *"sudo access is required"* ]]
 }
+
+# ── install_beep_pkg ──────────────────────────────────────────────────────────
+
+@test "install_beep_pkg: skips apt when beep already installed" {
+    make_mock_cmd "beep" ""
+    # apt-get should NOT be called — if it is, fail
+    printf '#!/usr/bin/env bash\necho "apt-get called unexpectedly"; exit 1\n' > "$MOCK_BIN/apt-get"
+    chmod +x "$MOCK_BIN/apt-get"
+    make_mock_cmd "sudo" ""
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; install_beep_pkg'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"already installed"* ]]
+}
+
+@test "install_beep_pkg: calls sudo apt-get install when beep missing" {
+    rm -f "$MOCK_BIN/beep"
+    # Mock sudo to pass through its arguments to our mock apt-get
+    printf '#!/usr/bin/env bash\nexec "$@"\n' > "$MOCK_BIN/sudo"
+    chmod +x "$MOCK_BIN/sudo"
+    make_mock_cmd "apt-get" "apt-get ran"
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; install_beep_pkg'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"apt-get ran"* ]]
+}

@@ -15,6 +15,16 @@ check_sudo() {
     fi
 }
 
+install_beep_pkg() {
+    if command -v beep &>/dev/null; then
+        echo "  ✓ beep already installed"
+        return 0
+    fi
+    echo "  Installing beep package..."
+    sudo apt-get install -y beep
+    echo "  ✓ beep installed"
+}
+
 if [[ "$_SOURCED" -eq 0 ]]; then
     if [[ "${1:-}" == "--uninstall" ]]; then
         do_uninstall
