@@ -133,3 +133,29 @@ notif_cmds = [h.get('command') for g in d['hooks']['Notification'] for h in g.ge
 assert notif_cmds.count('claude-beep') == 1, f'Duplicate Notification hooks: {notif_cmds}'
 "
 }
+
+# ── check_path ────────────────────────────────────────────────────────────────
+
+@test "check_path: warns when ~/.local/bin not in PATH" {
+    export PATH="/usr/bin:/bin"
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; check_path'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"not in your PATH"* ]]
+}
+
+@test "check_path: silent when ~/.local/bin is in PATH" {
+    export PATH="$HOME/.local/bin:/usr/bin:/bin"
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; check_path'
+    [ "$status" -eq 0 ]
+    [ "$output" = "" ]
+}
+
+# ── do_install ────────────────────────────────────────────────────────────────
+
+@test "do_install: prints done message" {
+    make_mock_cmd "beep" ""
+    make_mock_cmd "sudo" ""
+    run bash -c 'source '"${BATS_TEST_DIRNAME}/../install.sh"'; do_install'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Done!"* ]]
+}

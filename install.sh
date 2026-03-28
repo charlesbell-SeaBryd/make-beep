@@ -74,6 +74,26 @@ PYEOF
     echo "  ✓ Hooks merged into $HOME/.claude/settings.json"
 }
 
+check_path() {
+    if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
+        echo ""
+        echo "WARNING: $HOME/.local/bin is not in your PATH."
+        echo "Add this line to your ~/.bashrc or ~/.zshrc and restart your shell:"
+        echo '  export PATH="$HOME/.local/bin:$PATH"'
+    fi
+}
+
+do_install() {
+    echo "Installing make-beep..."
+    check_sudo
+    install_beep_pkg
+    install_wrapper
+    patch_settings
+    check_path
+    echo ""
+    echo "Done! Claude Code will beep when it needs your attention."
+}
+
 if [[ "$_SOURCED" -eq 0 ]]; then
     if [[ "${1:-}" == "--uninstall" ]]; then
         do_uninstall
